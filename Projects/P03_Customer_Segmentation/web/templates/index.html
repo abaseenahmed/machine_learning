@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Explore customer data and build explainable customer segments.">
+    <title>Customer Segmentation Studio</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Customer Segmentation Studio home">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span>Segment<span class="brand-light">Lab</span></span>
+      </a>
+      <nav class="top-nav" aria-label="Main navigation">
+        <a href="#overview">Overview</a>
+        <a href="#explorer">Data explorer</a>
+        <a href="#results">Results</a>
+        <a href="#customers">Customers</a>
+      </nav>
+      <span class="status-pill"><span class="status-dot"></span> Local analysis</span>
+    </header>
+
+    <main class="layout">
+      <aside class="sidebar">
+        <div class="sidebar-heading">
+          <span class="eyebrow">WORKSPACE</span>
+          <h2>Segmentation</h2>
+        </div>
+        <form id="analysis-form">
+          <section class="control-section">
+            <label class="field-label" for="dataset-file">Customer dataset</label>
+            <label class="upload-box" for="dataset-file">
+              <span class="upload-icon" aria-hidden="true">↑</span>
+              <span class="upload-title">Choose a CSV file</span>
+              <span class="upload-hint">Up to 16 MB · CSV only</span>
+              <span id="file-name" class="file-name">Mall Customers sample</span>
+            </label>
+            <input id="dataset-file" name="file" type="file" accept=".csv,text/csv">
+            <button id="sample-button" class="text-button" type="button">Use bundled sample</button>
+          </section>
+
+          <section class="control-section">
+            <label class="field-label" for="algorithm">Clustering algorithm</label>
+            <select id="algorithm" name="algorithm">
+              <option value="kmeans">K-Means</option>
+              <option value="hierarchical">Hierarchical clustering</option>
+              <option value="dbscan">DBSCAN</option>
+              <option value="gmm">Gaussian mixture model</option>
+            </select>
+
+            <div class="parameter-group" data-algorithms="kmeans,hierarchical,gmm">
+              <label class="field-label" for="n-clusters">Number of clusters</label>
+              <input id="n-clusters" name="n_clusters" type="number" min="2" max="20" value="5">
+            </div>
+            <div class="parameter-group" data-algorithms="hierarchical">
+              <label class="field-label" for="linkage">Linkage</label>
+              <select id="linkage" name="linkage">
+                <option value="ward">Ward</option>
+                <option value="complete">Complete</option>
+                <option value="average">Average</option>
+                <option value="single">Single</option>
+              </select>
+            </div>
+            <div class="parameter-group" data-algorithms="dbscan">
+              <label class="field-label" for="eps">Epsilon</label>
+              <input id="eps" name="eps" type="number" min="0.001" step="any" value="0.5">
+              <label class="field-label sub-label" for="min-samples">Minimum samples</label>
+              <input id="min-samples" name="min_samples" type="number" min="1" value="5">
+            </div>
+            <div class="parameter-group" data-algorithms="gmm">
+              <label class="field-label" for="covariance-type">Covariance type</label>
+              <select id="covariance-type" name="covariance_type">
+                <option value="full">Full</option>
+                <option value="tied">Tied</option>
+                <option value="diag">Diagonal</option>
+                <option value="spherical">Spherical</option>
+              </select>
+            </div>
+          </section>
+
+          <section class="control-section">
+            <span class="field-label">Features</span>
+            <p class="field-hint">Choose at least two numerical features.</p>
+            <label class="check-row">
+              <input name="features" type="checkbox" value="Annual Income (k$)" checked>
+              <span>Annual income</span>
+            </label>
+            <label class="check-row">
+              <input name="features" type="checkbox" value="Spending Score (1-100)" checked>
+              <span>Spending score</span>
+            </label>
+            <label class="check-row">
+              <input name="features" type="checkbox" value="Age">
+              <span>Age</span>
+            </label>
+          </section>
+
+          <button id="run-button" class="primary-button" type="submit">
+            <span class="button-label">Run segmentation</span>
+            <span class="button-arrow" aria-hidden="true">→</span>
+          </button>
+          <p class="privacy-note">Your uploaded data is analyzed in memory and is not saved by this app.</p>
+        </form>
+      </aside>
+
+      <div class="content">
+        <section id="overview" class="hero">
+          <div class="hero-copy">
+            <span class="eyebrow hero-eyebrow">CUSTOMER INTELLIGENCE · UNSUPERVISED ML</span>
+            <h1>Know your customers<br><span>by their behavior.</span></h1>
+            <p>Find meaningful groups in your customer data, compare clustering methods, and turn patterns into practical segment insights.</p>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <span class="orbit orbit-one"></span>
+            <span class="orbit orbit-two"></span>
+            <span class="orbit orbit-three"></span>
+            <span class="orbit-core"></span>
+          </div>
+          <div class="hero-foot">
+            <span id="source-label">Mall Customers sample</span>
+            <span id="algorithm-label">K-Means · 2 features</span>
+          </div>
+        </section>
+
+        <div id="error-message" class="error-message" role="alert" hidden></div>
+        <div id="loading-message" class="loading-message" role="status" hidden>
+          <span class="loader" aria-hidden="true"></span>
+          <span>Preparing features and finding customer groups…</span>
+        </div>
+
+        <section class="metric-grid" aria-label="Dataset summary">
+          <article class="metric-card">
+            <span class="metric-label">Customers analyzed</span>
+            <strong id="customer-count" class="metric-value">—</strong>
+            <span class="metric-caption">rows in this dataset</span>
+            <span class="metric-icon icon-blue" aria-hidden="true">↗</span>
+          </article>
+          <article class="metric-card">
+            <span class="metric-label">Segments found</span>
+            <strong id="cluster-count" class="metric-value">—</strong>
+            <span class="metric-caption">excluding DBSCAN noise</span>
+            <span class="metric-icon icon-green" aria-hidden="true">◉</span>
+          </article>
+          <article class="metric-card">
+            <span class="metric-label">Average annual income</span>
+            <strong id="average-income" class="metric-value">—</strong>
+            <span class="metric-caption">thousands of dollars</span>
+            <span class="metric-icon icon-gold" aria-hidden="true">$</span>
+          </article>
+          <article class="metric-card">
+            <span class="metric-label">Average spending score</span>
+            <strong id="average-spending" class="metric-value">—</strong>
+            <span class="metric-caption">mall score, 1–100</span>
+            <span class="metric-icon icon-violet" aria-hidden="true">✦</span>
+          </article>
+        </section>
+
+        <section id="results" class="section-block">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">MODEL OUTPUT</span>
+              <h2>Segmentation results</h2>
+            </div>
+            <span id="result-algorithm" class="subtle-badge">Waiting for analysis</span>
+          </div>
+          <div class="results-grid">
+            <article class="panel chart-panel">
+              <div class="panel-heading">
+                <div>
+                  <h3>Customer map</h3>
+                  <p>Each point represents one customer</p>
+                </div>
+                <span class="chart-mark" aria-hidden="true">•••</span>
+              </div>
+              <div id="scatter-chart" class="scatter-chart" aria-live="polite">
+                <p class="empty-state">Run a segmentation to see customers plotted by feature.</p>
+              </div>
+            </article>
+            <article class="panel distribution-panel">
+              <div class="panel-heading">
+                <div>
+                  <h3>Segment distribution</h3>
+                  <p>Customers assigned to each group</p>
+                </div>
+              </div>
+              <div id="cluster-distribution" class="distribution-list">
+                <p class="empty-state">Segment sizes will appear here.</p>
+              </div>
+            </article>
+          </div>
+          <article class="panel evaluation-panel">
+            <div class="panel-heading">
+              <div>
+                <h3>Clustering quality</h3>
+                <p>Internal metrics help compare structure; they do not prove business value.</p>
+              </div>
+            </div>
+            <div class="quality-grid">
+              <div class="quality-metric">
+                <span>Silhouette score</span>
+                <strong id="silhouette-score">—</strong>
+                <small>Closer to 1 is better</small>
+              </div>
+              <div class="quality-metric">
+                <span>Davies–Bouldin</span>
+                <strong id="davies-score">—</strong>
+                <small>Lower is better</small>
+              </div>
+              <div class="quality-metric">
+                <span>Calinski–Harabasz</span>
+                <strong id="calinski-score">—</strong>
+                <small>Higher is better</small>
+              </div>
+              <div class="quality-metric">
+                <span>Noise points</span>
+                <strong id="noise-count">—</strong>
+                <small>DBSCAN unassigned rows</small>
+              </div>
+            </div>
+          </article>
+          <article class="panel profile-panel">
+            <div class="panel-heading">
+              <div>
+                <h3>Segment profiles</h3>
+                <p>Average feature values describe the discovered groups.</p>
+              </div>
+            </div>
+            <div id="profile-table" class="table-wrap">
+              <p class="empty-state">Cluster profiles will appear after analysis.</p>
+            </div>
+            <p class="interpretation-note">Segment descriptors are relative to this dataset's averages. They are descriptive, not predefined customer labels or proven marketing outcomes.</p>
+          </article>
+        </section>
+
+        <section id="explorer" class="section-block">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">DATA QUALITY &amp; CONTEXT</span>
+              <h2>Dataset explorer</h2>
+            </div>
+            <span id="dataset-shape" class="subtle-badge">No dataset loaded</span>
+          </div>
+          <div class="explorer-grid">
+            <article class="panel">
+              <div class="panel-heading">
+                <div>
+                  <h3>Column details</h3>
+                  <p>Data type, missing values, and unique values</p>
+                </div>
+              </div>
+              <div id="column-table" class="table-wrap">
+                <p class="empty-state">Dataset details will appear here.</p>
+              </div>
+            </article>
+            <article class="panel">
+              <div class="panel-heading">
+                <div>
+                  <h3>Summary statistics</h3>
+                  <p>Descriptive statistics for uploaded columns</p>
+                </div>
+              </div>
+              <div id="statistics-table" class="table-wrap">
+                <p class="empty-state">Summary statistics will appear here.</p>
+              </div>
+            </article>
+          </div>
+          <article class="panel preview-panel">
+            <div class="panel-heading">
+              <div>
+                <h3>Data preview</h3>
+                <p>First 8 rows of the source dataset</p>
+              </div>
+              <span class="table-note">Original columns retained</span>
+            </div>
+            <div id="preview-table" class="table-wrap">
+              <p class="empty-state">A data preview will appear here.</p>
+            </div>
+          </article>
+        </section>
+
+        <section id="customers" class="section-block">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">CUSTOMER DIRECTORY</span>
+              <h2>Assigned segments</h2>
+            </div>
+            <button id="download-button" class="secondary-button" type="button" disabled>
+              <span aria-hidden="true">↓</span> Download CSV
+            </button>
+          </div>
+          <article class="panel customers-panel">
+            <div class="panel-heading">
+              <div>
+                <h3>Customer-level results</h3>
+                <p>All source columns plus cluster and descriptive segment</p>
+              </div>
+              <span id="customer-table-count" class="table-note">No results yet</span>
+            </div>
+            <div id="customer-table" class="table-wrap">
+              <p class="empty-state">Run a segmentation to inspect customer assignments.</p>
+            </div>
+          </article>
+        </section>
+
+        <footer class="footer">
+          <span>SegmentLab · Customer segmentation with unsupervised learning</span>
+          <span>Exploratory analysis · Not a production customer scoring model</span>
+        </footer>
+      </div>
+    </main>
+  </body>
+</html>
