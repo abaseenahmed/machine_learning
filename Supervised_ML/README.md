@@ -6,6 +6,32 @@ diagnostic dataset of 569 cases with 30 numeric measurements; the target is
 malignant or benign. The dataset loader obtains the data from scikit-learn
 without requiring a manual download.
 
+## Compare models on `cleaned_dataset.csv`
+
+The local cleaned employee dataset supports both a binary classification task
+(`high_earner`) and a regression task (`salary`). Run the combined comparison
+from this directory:
+
+```powershell
+python -m pip install scikit-learn pandas numpy joblib
+python train_evaluate_cleaned_dataset.py
+```
+
+The script compares six classifiers and six regressors. It uses a reproducible
+80/20 holdout split and five-fold cross-validation on the training data only.
+Classification models are ranked by ROC-AUC; regression models are ranked by
+mean absolute error (MAE). Numeric and categorical preprocessing is fitted
+inside each model pipeline and each CV fold. `salary` is excluded when
+predicting `high_earner`, and `high_earner` is excluded when predicting
+`salary`, since the classification label is derived from salary.
+
+The script writes separate classification and regression leaderboards to
+`reports/cleaned_dataset_classification.csv` and
+`reports/cleaned_dataset_regression.csv`, a summary to
+`reports/cleaned_dataset_evaluation.json`, and the selected fitted pipelines to
+`models/cleaned_dataset_classifier.joblib` and
+`models/cleaned_dataset_regressor.joblib`.
+
 ## Run
 
 From this directory:
