@@ -29,5 +29,4 @@ y = df['final_score']
 
 # What should the model produce?
 # the final_score value as around 63 or something
-
-
+print(df.head())
