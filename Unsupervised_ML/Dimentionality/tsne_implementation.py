@@ -53,30 +53,6 @@ print(X_tsne[:5])
 # Display new shape
 print("New Dataset Shape:", X_tsne.shape)
 
-
-# ==========================================================
-# VISUALIZATION OF DIGITS DATASET BEFORE AND AFTER t-SNE
-# 1. Original Images (8x8)
-# 2. t-SNE 2D Visualization
-# 3. t-SNE 3D Visualization
-# ==========================================================
-
-# Step 1: Import Libraries
-import matplotlib.pyplot as plt
-import seaborn as sns
-
-from sklearn.datasets import load_digits
-from sklearn.preprocessing import StandardScaler
-from sklearn.manifold import TSNE
-
-# Step 2: Load Digits Dataset
-digits = load_digits()
-
-X = digits.data
-y = digits.target
-
-print("Original Dataset Shape:", X.shape)
-
 # ==========================================================
 # VISUALIZATION 1: BEFORE APPLYING t-SNE
 # Display Original Handwritten Digit Images
