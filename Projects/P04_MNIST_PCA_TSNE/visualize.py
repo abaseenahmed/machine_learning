@@ -15,18 +15,26 @@ PROJECT_ROOT = Path(__file__).resolve().parent
 def compute_embeddings(
     features: np.ndarray,
     random_state: int = 42,
+    perplexity: float = 30,
 ) -> tuple[np.ndarray, np.ndarray, float, float]:
     """Return 2D PCA and t-SNE coordinates plus their summary metrics."""
-    if features.ndim != 2 or features.shape[0] <= 30 or features.shape[1] == 0:
+    if features.ndim != 2 or features.shape[1] == 0:
         raise ValueError(
-            "Expected a 2D feature array with at least one feature and more than 30 samples."
+            "Expected a 2D feature array with at least one feature."
+        )
+    if not np.isfinite(perplexity) or perplexity <= 0:
+        raise ValueError("t-SNE perplexity must be a finite number greater than 0.")
+    if perplexity >= features.shape[0]:
+        raise ValueError(
+            "Expected more samples than the t-SNE perplexity "
+            f"({perplexity:g})."
         )
 
     pca = PCA(n_components=min(50, *features.shape), random_state=random_state)
     reduced_features = pca.fit_transform(features)
     tsne = TSNE(
         n_components=2,
-        perplexity=30,
+        perplexity=perplexity,
         init="pca",
         learning_rate="auto",
         max_iter=1_000,
@@ -101,11 +109,27 @@ def main() -> None:
         action="store_true",
         help="Open the plot after saving it.",
     )
+    parser.add_argument(
+        "--perplexity",
+        type=float,
+        default=30,
+        help="t-SNE perplexity; must be positive and less than the sample count (default: 30).",
+    )
+    parser.add_argument(
+        "--random-state",
+        type=int,
+        default=42,
+        help="Seed for reproducible PCA and t-SNE results (default: 42).",
+    )
     args = parser.parse_args()
 
     digits = load_digits()
     pca_coordinates, tsne_coordinates, explained_variance, kl_divergence = (
-        compute_embeddings(digits.data)
+        compute_embeddings(
+            digits.data,
+            random_state=args.random_state,
+            perplexity=args.perplexity,
+        )
     )
     output_path = args.output.resolve()
     save_plot(

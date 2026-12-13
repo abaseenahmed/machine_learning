@@ -21,9 +21,20 @@ class ComputeEmbeddingsTests(unittest.TestCase):
         self.assertLessEqual(explained_variance, 1)
         self.assertTrue(np.isfinite(kl_divergence))
 
-    def test_rejects_too_few_samples(self) -> None:
-        with self.assertRaisesRegex(ValueError, "more than 30 samples"):
+    def test_accepts_custom_perplexity(self) -> None:
+        digits = load_digits()
+        _, tsne, _, _ = compute_embeddings(digits.data[:32], perplexity=10)
+
+        self.assertEqual(tsne.shape, (32, 2))
+        self.assertTrue(np.isfinite(tsne).all())
+
+    def test_rejects_perplexity_not_below_sample_count(self) -> None:
+        with self.assertRaisesRegex(ValueError, "more samples than the t-SNE perplexity"):
             compute_embeddings(np.zeros((30, 64)))
+
+    def test_rejects_non_positive_perplexity(self) -> None:
+        with self.assertRaisesRegex(ValueError, "greater than 0"):
+            compute_embeddings(np.zeros((31, 64)), perplexity=0)
 
     def test_rejects_empty_feature_array(self) -> None:
         with self.assertRaisesRegex(ValueError, "at least one feature"):

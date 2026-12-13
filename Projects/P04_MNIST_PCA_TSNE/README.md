@@ -30,8 +30,10 @@ python -m pip install -r requirements.txt
 python visualize.py
 ```
 
-Add `--show` to open the saved chart in a window, or use `--output PATH` to
-choose a different image destination.
+Add `--show` to open the saved chart in a window, `--output PATH` to choose a
+different image destination, `--perplexity 20` to tune t-SNE's neighborhood
+size, or `--random-state 7` to choose a reproducible seed. Perplexity must be
+positive and smaller than the number of samples.
 
 ## Tests
 
