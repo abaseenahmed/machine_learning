@@ -19,7 +19,7 @@ df = pd.DataFrame(
     X_poly,
     columns=poly.get_feature_names_out(['X'])
 )
-
+print('========================== Polynomial Features =======================')
 print(df)
 
 X2 = np.array([
@@ -44,4 +44,5 @@ df2 = pd.DataFrame(
     )
 )
 
+print('========================== Interaction Terms =======================')
 print(df2)
